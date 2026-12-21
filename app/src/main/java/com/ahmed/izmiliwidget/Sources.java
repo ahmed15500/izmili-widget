@@ -281,6 +281,46 @@ public final class Sources {
 
     // ---- Weather via Open-Meteo (no key) ----
     static Map<String, Object> weather(Spec spec) throws Exception {
+        try { return weatherOpenMeteo(spec); }
+        catch (Exception e) { return weatherMetNo(spec); } // daily-limit fallback
+    }
+    static Map<String, Object> weatherMetNo(Spec spec) throws Exception {
+        double lat = Json.num(spec.config, "lat", 30.16);
+        double lon = Json.num(spec.config, "lon", 31.43);
+        String place = Json.str(spec.config, "place", "مدينة السلام");
+        Map<String, Object> root = Json.obj(Json.parse(get(
+                "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat="
+                + lat + "&lon=" + lon)));
+        List<Object> series = Json.arr(Json.obj(root.get("properties")).get("timeseries"));
+        if (series.isEmpty()) throw new Exception("met.no empty");
+        Map<String, Object> now = Json.obj(series.get(0));
+        Map<String, Object> data = Json.obj(now.get("data"));
+        Map<String, Object> det = Json.obj(Json.obj(data.get("instant")).get("details"));
+        String symbol = Json.str(Json.obj(Json.obj(data.get("next_1_hours"))
+                .get("summary")), "symbol_code", "");
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("headline", place + " — " + symbolAr(symbol));
+        d.put("big", Math.round(Json.num(det, "air_temperature", 0)) + "°");
+        d.put("subline", "من met.no");
+        List<Object> rows = new ArrayList<>();
+        rows.add(row("الرطوبة", Math.round(Json.num(det, "relative_humidity", 0)) + "%"));
+        rows.add(row("الرياح", Math.round(Json.num(det, "wind_speed", 0) * 3.6) + " كم/س"));
+        d.put("rows", rows);
+        return d;
+    }
+    static String symbolAr(String symbol) {
+        if (symbol.startsWith("clearsky")) return "مشمس ☀️";
+        if (symbol.startsWith("fair")) return "صافي غالبًا 🌤️";
+        if (symbol.startsWith("partlycloudy")) return "غائم جزئيًا 🌤️";
+        if (symbol.startsWith("cloudy")) return "غائم ☁️";
+        if (symbol.startsWith("fog")) return "ضباب 🌫️";
+        if (symbol.contains("thunder")) return "عاصفة رعدية ⛈️";
+        if (symbol.contains("rain")) return "مطر 🌧️";
+        if (symbol.contains("snow")) return "تلج ❄️";
+        if (symbol.contains("sleet")) return "مطر متجمد 🌨️";
+        return "الجو";
+    }
+    static Map<String, Object> weatherOpenMeteo(Spec spec) throws Exception {
         double lat = Json.num(spec.config, "lat", 30.16);
         double lon = Json.num(spec.config, "lon", 31.43);
         String place = Json.str(spec.config, "place", "مدينة السلام");
@@ -288,7 +328,9 @@ public final class Sources {
                 "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
                 + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m"
                 + "&daily=temperature_2m_max,temperature_2m_min&timezone=Africa%2FCairo&forecast_days=1")));
+        if (Boolean.TRUE.equals(root.get("error"))) throw new Exception("open-meteo limit");
         Map<String, Object> cur = Json.obj(root.get("current"));
+        if (cur.isEmpty()) throw new Exception("open-meteo empty");
         Map<String, Object> daily = Json.obj(root.get("daily"));
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("headline", place + " — " + weatherAr((int) Json.num(cur, "weather_code", -1)));
