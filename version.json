@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3",
+  "versionCode": 5,
+  "versionName": "1.4",
   "apkUrl": "https://github.com/ahmed15500/izmili-widget/releases/latest/download/IzmiliWidget.apk",
-  "notes": "لوجو جديد من عيلة إزميلي، الاسم بقى IzmiliWidget بالإنجليزي"
+  "notes": "جديد في 1.4: قالب عدّاد تنازلي وقالب رسم بياني، ويدجت جو وبطارية جاهزين، حذف ويدجت من البرنامج، معاينة أكمل، والويدجتات اللي شات يبعتها توصل لوحدها من غير فتح البرنامج."
 }

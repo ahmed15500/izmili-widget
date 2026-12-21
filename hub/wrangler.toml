@@ -1,0 +1,13 @@
+name = "izmili-widget-hub"
+main = "worker.js"
+compatibility_date = "2026-12-21"
+
+# Create the KV namespace, then paste its id here:
+#   wrangler kv namespace create WIDGETS
+[[kv_namespaces]]
+binding = "WIDGETS"
+id = "c3012c6f9bf3426a86eab711bdd50dbf"
+
+# Secret (never commit the value):
+#   wrangler secret put CHAT_TOKEN
+# Use the same token shown in the app under «ربط شات».
